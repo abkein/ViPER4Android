@@ -32,6 +32,18 @@ import java.nio.ByteOrder
  * Serialize an EffectState to the byte layout of viper::ViPERParams as defined in ViperParamsLayout.kt.
  */
 object ViperParamsSerializer {
+    // Older drivers require the exact pre-detector size. The extension is
+    // unnecessary when all detector parameters still have their legacy defaults.
+    fun toDriverByteArray(state: EffectState): ByteArray {
+        val bytes = toByteArray(state)
+        val eq = state.dynamicEq
+        val defaults =
+            eq.detectorModes.all { it == DynamicEqState.BROADBAND } &&
+                eq.detectorLowHz.all { it == DynamicEqState.DEFAULT_LOW_HZ } &&
+                eq.detectorHighHz.all { it == DynamicEqState.DEFAULT_HIGH_HZ }
+        return if (defaults) bytes.copyOf(ViperParamsLayout.DYNAMIC_EQ + ViperParamsLayout.DynamicEq.DETECTORS) else bytes
+    }
+
     fun toByteArray(state: EffectState): ByteArray {
         val buf =
             ByteBuffer.allocate(ViperParamsLayout.SIZE).order(ByteOrder.LITTLE_ENDIAN)
@@ -483,6 +495,7 @@ object ViperParamsSerializer {
     ) {
         val l = ViperParamsLayout.DynamicEq
         val lb = ViperParamsLayout.DynamicEqBand
+        val detector = ViperParamsLayout.DynamicEqDetector
         buf.putBool(base + l.ENABLE, s.enable)
 
         val freqs = s.freqs
@@ -493,7 +506,7 @@ object ViperParamsSerializer {
         val releases = s.releases
         val filterTypes = s.filterTypes
 
-        val bandCount = minOf(s.bandCount, l.BANDS_LEN)
+        val bandCount = s.bandCount.coerceIn(0, l.BANDS_LEN)
         buf.putInt(base + l.BAND_COUNT, bandCount)
 
         for (i in 0 until bandCount) {
@@ -505,6 +518,10 @@ object ViperParamsSerializer {
             buf.putFloat(bandBase + lb.ATTACK, attacks.getOrZero(i))
             buf.putFloat(bandBase + lb.RELEASE, releases.getOrZero(i))
             buf.putInt(bandBase + lb.FILTER_TYPE, filterTypes.getOrZero(i))
+            val detectorBase = base + l.DETECTORS + i * detector.SIZE
+            buf.putInt(detectorBase + detector.MODE, s.detectorModes.getOrElse(i) { DynamicEqState.BROADBAND })
+            buf.putInt(detectorBase + detector.LOW_HZ, s.detectorLowHz.getOrElse(i) { DynamicEqState.DEFAULT_LOW_HZ })
+            buf.putInt(detectorBase + detector.HIGH_HZ, s.detectorHighHz.getOrElse(i) { DynamicEqState.DEFAULT_HIGH_HZ })
         }
     }
 

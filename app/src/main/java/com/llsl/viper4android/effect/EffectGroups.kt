@@ -648,6 +648,7 @@ class DynamicEqEffect : EffectGroupBuilder("dynamicEq") {
             3,
             { it.dynamicEq.bandCount },
             { copy(dynamicEq = dynamicEq.copy(bandCount = it)) },
+            range = 0..10,
         )
     val freqs =
         intList(
@@ -710,6 +711,32 @@ class DynamicEqEffect : EffectGroupBuilder("dynamicEq") {
             listOf(0, 0, 0),
             { it.dynamicEq.filterTypes },
             { copy(dynamicEq = dynamicEq.copy(filterTypes = it)) },
+        )
+    val detectorLowHz =
+        intList(
+            ViperParams.PARAM_DYNAMIC_EQ_BAND_DETECTOR_LOW_HZ,
+            "detectorLowHz",
+            List(3) { DynamicEqState.DEFAULT_LOW_HZ },
+            { it.dynamicEq.detectorLowHz },
+            { copy(dynamicEq = dynamicEq.copy(detectorLowHz = it)) },
+            range = 20..19999,
+        )
+    val detectorHighHz =
+        intList(
+            ViperParams.PARAM_DYNAMIC_EQ_BAND_DETECTOR_HIGH_HZ,
+            "detectorHighHz",
+            List(3) { DynamicEqState.DEFAULT_HIGH_HZ },
+            { it.dynamicEq.detectorHighHz },
+            { copy(dynamicEq = dynamicEq.copy(detectorHighHz = it)) },
+            range = 21..20000,
+        )
+    val detectorModes =
+        intList(
+            ViperParams.PARAM_DYNAMIC_EQ_BAND_DETECTOR_MODE,
+            "detectorModes",
+            List(3) { DynamicEqState.BROADBAND },
+            { it.dynamicEq.detectorModes },
+            { copy(dynamicEq = dynamicEq.copy(detectorModes = it)) },
         )
 }
 

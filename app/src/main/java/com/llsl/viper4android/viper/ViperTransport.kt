@@ -192,7 +192,7 @@ class AidlTransport : ViperTransport {
         val snapshotApplied =
             ViperControlClient.dispatchParam(
                 ViperParams.PARAM_SET_FULL_PARAMS,
-                ViperParamsSerializer.toByteArray(state),
+                ViperParamsSerializer.toDriverByteArray(state),
             )
         if (!snapshotApplied) {
             FileLogger.w("AidlTransport", "Full snapshot dispatch failed")
@@ -243,7 +243,7 @@ class HidlTransport(
         state: EffectState,
         forceBulk: Boolean,
     ) {
-        val snapshot = ParamValue.Bytes(ViperParamsSerializer.toByteArray(state))
+        val snapshot = ParamValue.Bytes(ViperParamsSerializer.toDriverByteArray(state))
         effects().forEach {
             val snapshotApplied = it.setParameter(ViperParams.PARAM_SET_FULL_PARAMS, snapshot)
             if (!snapshotApplied) {

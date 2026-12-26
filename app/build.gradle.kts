@@ -105,4 +105,7 @@ dependencies {
     implementation(libs.coroutines.android)
 
     implementation(libs.okhttp)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
 }

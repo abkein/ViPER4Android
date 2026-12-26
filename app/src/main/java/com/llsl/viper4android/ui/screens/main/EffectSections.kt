@@ -75,6 +75,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.llsl.viper4android.R
+import com.llsl.viper4android.effect.DynamicEqState
 import com.llsl.viper4android.effect.EffectState
 import com.llsl.viper4android.effect.Effects
 import com.llsl.viper4android.effect.compressorAdaptAmountToSeconds
@@ -1230,6 +1231,31 @@ fun EqualizerSection(
 }
 
 @Composable
+private fun DetectorCutoffSlider(
+    label: String,
+    hz: Int,
+    range: IntRange,
+    onChange: (Int) -> Unit,
+) {
+    LabeledSlider(
+        label = label,
+        value = hz.toFloat(),
+        onValueChange = { onChange(it.roundToInt().coerceIn(range)) },
+        valueRange = range.first.toFloat()..range.last.toFloat(),
+        enabled = range.first < range.last,
+        valueLabel = "$hz Hz",
+        edit =
+            SliderEdit(
+                displayValue = hz.toDouble(),
+                displayRange = range.first.toDouble()..range.last.toDouble(),
+                decimals = 0,
+                unit = "Hz",
+                onCommit = { onChange(it.roundToInt().coerceIn(range)) },
+            ),
+    )
+}
+
+@Composable
 fun DynamicEqSection(
     state: EffectState,
     viewModel: MainViewModel,
@@ -1402,6 +1428,51 @@ fun DynamicEqSection(
                         onCommit = { onGainChange(it.toFloat().coerceIn(-12.0f, 12.0f)) },
                     ),
             )
+            val filterTypeNames =
+                listOf(
+                    stringResource(R.string.filter_peak),
+                    stringResource(R.string.filter_low_shelf),
+                    stringResource(R.string.filter_high_shelf),
+                )
+            LabeledDropdown(
+                label = stringResource(R.string.label_dynamic_eq_filter_type),
+                selectedValue = filterTypeNames[filterType],
+                options = filterTypeNames,
+                onOptionSelected = { index, _ -> onFilterTypeChange(index) },
+            )
+            val detectorNames =
+                listOf(
+                    stringResource(R.string.dynamic_eq_broadband),
+                    stringResource(R.string.dynamic_eq_band_linked),
+                    stringResource(R.string.dynamic_eq_custom),
+                )
+            val mode = dynVals.detectorModes[safeTab]
+            LabeledDropdown(
+                label = stringResource(R.string.label_dynamic_eq_detector),
+                selectedValue = detectorNames[mode],
+                options = detectorNames,
+                onOptionSelected = { index, _ ->
+                    viewModel.applyBandPref(Effects.dynamicEq.detectorModes, safeTab, index, bandCount)
+                },
+            )
+            if (mode == DynamicEqState.CUSTOM) {
+                val low = dynVals.detectorLowHz[safeTab]
+                val high = dynVals.detectorHighHz[safeTab]
+                DetectorCutoffSlider(stringResource(R.string.label_dynamic_eq_detector_low), low, 20 until high) {
+                    viewModel.applyBandPref(Effects.dynamicEq.detectorLowHz, safeTab, it, bandCount)
+                }
+                DetectorCutoffSlider(stringResource(R.string.label_dynamic_eq_detector_high), high, (low + 1)..20000) {
+                    viewModel.applyBandPref(Effects.dynamicEq.detectorHighHz, safeTab, it, bandCount)
+                }
+                val status by viewModel.driverStatus.collectAsStateWithLifecycle()
+                if (status.samplingRate > 0 && high * 2 >= status.samplingRate) {
+                    Text(
+                        text = stringResource(R.string.dynamic_eq_detector_out_of_range, status.samplingRate / 2),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
             LabeledSlider(
                 label = stringResource(R.string.label_threshold),
                 value = threshold,
@@ -1446,18 +1517,6 @@ fun DynamicEqSection(
                         unit = "ms",
                         onCommit = { onReleaseChange(it.toFloat().coerceIn(10.0f, 500.0f)) },
                     ),
-            )
-            val filterTypeNames =
-                listOf(
-                    stringResource(R.string.filter_peak),
-                    stringResource(R.string.filter_low_shelf),
-                    stringResource(R.string.filter_high_shelf),
-                )
-            LabeledDropdown(
-                label = stringResource(R.string.label_dynamic_eq_filter_type),
-                selectedValue = filterTypeNames[filterType],
-                options = filterTypeNames,
-                onOptionSelected = { index, _ -> onFilterTypeChange(index) },
             )
         }
     }

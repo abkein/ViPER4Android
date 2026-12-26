@@ -376,7 +376,7 @@ suspend fun loadEffectStateFromPrefs(
             }
     }
     val eqBands = ensureBandCount(s.eq.bands, s.eq.bandCount)
-    return s.copy(eq = s.eq.copy(bands = eqBands))
+    return s.copy(eq = s.eq.copy(bands = eqBands), dynamicEq = s.dynamicEq.normalizedDetectors())
 }
 
 private suspend fun migrateStoredEffectPrefs(repository: ViperRepository) {
@@ -540,11 +540,17 @@ fun deserializeEffectPrefs(
     var s = state
     for (group in EFFECT_GROUPS) {
         val sub = obj.optJSONObject(group.effectKey) ?: continue
+        if (group.effectKey == Effects.dynamicEq.effectKey) {
+            // Presets overlay the current state. Never inherit a previous preset's
+            // sidechain when an older Dynamic EQ group omits the detector keys.
+            val reset = s.dynamicEq.copy(detectorModes = emptyList(), detectorLowHz = emptyList(), detectorHighHz = emptyList())
+            s = s.copy(dynamicEq = reset)
+        }
         for (pref in group.prefs) {
             s = applyPrefFromJson(s, pref, sub, sourceSchema)
         }
     }
-    return s
+    return s.copy(dynamicEq = s.dynamicEq.normalizedDetectors())
 }
 
 private fun applyPrefFromJson(

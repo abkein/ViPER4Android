@@ -10,7 +10,7 @@ package com.llsl.viper4android.viper
 
 object ViperParamsLayout {
     // Root struct: viper::ViPERParams
-    const val SIZE: Int = 1156
+    const val SIZE: Int = 1276
     const val MASTER_LIMITER: Int = 0
     const val PLAYBACK_GAIN_CONTROL: Int = 12
     const val LUFS: Int = 28
@@ -262,11 +262,20 @@ object ViperParamsLayout {
         const val FILTER_TYPE: Int = 24
     }
 
+    object DynamicEqDetector {
+        const val SIZE: Int = 12
+        const val MODE: Int = 0
+        const val LOW_HZ: Int = 4
+        const val HIGH_HZ: Int = 8
+    }
+
     object DynamicEq {
-        const val SIZE: Int = 288
+        const val SIZE: Int = 408
         const val ENABLE: Int = 0
         const val BAND_COUNT: Int = 4
         const val BANDS: Int = 8
         const val BANDS_LEN: Int = 10
+        const val DETECTORS: Int = 288
+        const val DETECTORS_LEN: Int = 10
     }
 }

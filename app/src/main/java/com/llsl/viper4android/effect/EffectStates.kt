@@ -95,7 +95,33 @@ data class DynamicEqState(
     val attacks: List<Float> = listOf(10.0f, 10.0f, 10.0f),
     val releases: List<Float> = listOf(100.0f, 100.0f, 100.0f),
     val filterTypes: List<Int> = listOf(0, 0, 0),
-)
+    val detectorModes: List<Int> = List(bandCount) { BROADBAND },
+    val detectorLowHz: List<Int> = List(bandCount) { DEFAULT_LOW_HZ },
+    val detectorHighHz: List<Int> = List(bandCount) { DEFAULT_HIGH_HZ },
+) {
+    companion object {
+        const val BROADBAND = 0
+        const val BAND_LINKED = 1
+        const val CUSTOM = 2
+        const val DEFAULT_LOW_HZ = 9000
+        const val DEFAULT_HIGH_HZ = 15000
+    }
+
+    // Existing profiles can have any band count and no detector lists.
+    fun normalizedDetectors(): DynamicEqState {
+        val count = bandCount.coerceIn(0, 10)
+        val lows = List(count) { detectorLowHz.getOrElse(it) { DEFAULT_LOW_HZ }.coerceIn(20, 19999) }
+        return copy(
+            bandCount = count,
+            detectorModes =
+                List(count) { i ->
+                    detectorModes.getOrNull(i)?.takeIf { it in BROADBAND..CUSTOM } ?: BROADBAND
+                },
+            detectorLowHz = lows,
+            detectorHighHz = List(count) { detectorHighHz.getOrElse(it) { DEFAULT_HIGH_HZ }.coerceIn(lows[it] + 1, 20000) },
+        )
+    }
+}
 
 data class ConvolverState(
     val enable: Boolean = false,

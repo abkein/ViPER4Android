@@ -96,6 +96,13 @@
     <string name="label_dynamic_eq_q_factor">Добротность (Q)</string>
     <string name="label_dynamic_eq_target_gain">Целевое усиление</string>
     <string name="label_dynamic_eq_filter_type">Тип фильтра</string>
+    <string name="label_dynamic_eq_detector">Детектор</string>
+    <string name="dynamic_eq_broadband">Широкополосный</string>
+    <string name="dynamic_eq_band_linked">По полосе эквалайзера</string>
+    <string name="dynamic_eq_custom">Свой диапазон</string>
+    <string name="label_dynamic_eq_detector_low">Нижняя частота среза</string>
+    <string name="label_dynamic_eq_detector_high">Верхняя частота среза</string>
+    <string name="dynamic_eq_detector_out_of_range">Полоса отключена. Задайте верхнюю частоту среза ниже %1$d Гц.</string>
     <string name="dialog_delete_band">Удалить полосу</string>
     <string name="dialog_delete_band_confirm">Удалить полосу %1$s?</string>
 

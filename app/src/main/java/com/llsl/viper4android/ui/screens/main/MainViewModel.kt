@@ -33,6 +33,7 @@ import com.llsl.viper4android.data.repository.ViperRepository.Companion.PREF_MAS
 import com.llsl.viper4android.effect.BoolListPref
 import com.llsl.viper4android.effect.BoolPref
 import com.llsl.viper4android.effect.DoubleListPref
+import com.llsl.viper4android.effect.DynamicEqState
 import com.llsl.viper4android.effect.ENABLE_PREF_BY_EFFECT_KEY
 import com.llsl.viper4android.effect.EffectPref
 import com.llsl.viper4android.effect.EffectState
@@ -657,6 +658,10 @@ class MainViewModel
             applyPref(Effects.dynamicEq.attacks, cur.attacks.resized(newCount) { 10.0f })
             applyPref(Effects.dynamicEq.releases, cur.releases.resized(newCount) { 100.0f })
             applyPref(Effects.dynamicEq.filterTypes, cur.filterTypes.resized(newCount) { 0 })
+            applyPref(Effects.dynamicEq.detectorLowHz, cur.detectorLowHz.resized(newCount) { DynamicEqState.DEFAULT_LOW_HZ })
+            applyPref(Effects.dynamicEq.detectorHighHz, cur.detectorHighHz.resized(newCount) { DynamicEqState.DEFAULT_HIGH_HZ })
+            applyPref(Effects.dynamicEq.detectorModes, cur.detectorModes.resized(newCount) { DynamicEqState.BROADBAND })
+            sendDynamicEqBands(cur.bandCount until newCount)
             applyPref(Effects.dynamicEq.bandCount, newCount)
         }
 
@@ -677,6 +682,10 @@ class MainViewModel
             applyPref(Effects.dynamicEq.attacks, cur.attacks.removeBand())
             applyPref(Effects.dynamicEq.releases, cur.releases.removeBand())
             applyPref(Effects.dynamicEq.filterTypes, cur.filterTypes.removeBand())
+            applyPref(Effects.dynamicEq.detectorLowHz, cur.detectorLowHz.removeBand())
+            applyPref(Effects.dynamicEq.detectorHighHz, cur.detectorHighHz.removeBand())
+            applyPref(Effects.dynamicEq.detectorModes, cur.detectorModes.removeBand())
+            sendDynamicEqBands(index until newCount)
         }
 
         fun setPlaybackGainControlEnabled(enabled: Boolean) {
@@ -799,39 +808,31 @@ class MainViewModel
             }
         }
 
+        // A list preference persists locally. The driver expects indexed values
+        // for each new or shifted band, including its detector.
+        private fun sendDynamicEqBands(bands: IntRange) {
+            val state = uiState.value
+            if (!state.masterEnable || !state.dynamicEq.enable) return
+            val service = viperService ?: return
+            for (pref in Effects.dynamicEq.toGroup().prefs) {
+                for (band in bands) {
+                    val value =
+                        when (pref) {
+                            is IntListPref -> ParamValue.IntV(pref.get(state).getOrNull(band) ?: continue, band)
+                            is FloatListPref -> ParamValue.FloatV(pref.get(state).getOrNull(band) ?: continue, band)
+                            else -> continue
+                        }
+                    service.setParam(pref.paramId, value)
+                }
+            }
+        }
+
         fun setDynamicEqEnabled(enabled: Boolean) {
             applyPref(Effects.dynamicEq.enable, enabled)
             if (enabled) {
                 val count = uiState.value.dynamicEq.bandCount
                 applyPref(Effects.dynamicEq.bandCount, count)
-                val intPrefs =
-                    listOf(
-                        Effects.dynamicEq.freqs,
-                        Effects.dynamicEq.filterTypes,
-                    )
-                val floatPrefs =
-                    listOf(
-                        Effects.dynamicEq.qs,
-                        Effects.dynamicEq.gains,
-                        Effects.dynamicEq.thresholds,
-                        Effects.dynamicEq.attacks,
-                        Effects.dynamicEq.releases,
-                    )
-                var i = 0
-                for (pref in intPrefs) {
-                    val values = pref.get(uiState.value)
-                    for (band in 0 until count) {
-                        i++
-                        applyBandPref(pref, band, values[band], count)
-                    }
-                }
-                for (pref in floatPrefs) {
-                    val values = pref.get(uiState.value)
-                    for (band in 0 until count) {
-                        i++
-                        applyBandPref(pref, band, values[band], count)
-                    }
-                }
+                sendDynamicEqBands(0 until count)
             }
         }
 

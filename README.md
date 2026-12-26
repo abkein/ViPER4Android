@@ -22,7 +22,7 @@ Material Design 3 UI for ViPER4Android FX. Full feature set of the ViPER4Android
 - ViPER-DDC (Digital Device Correction)
 - Spectrum Extension (VSE)
 - IIR Equalizer (10 / 15 / 25 / 31 bands)
-- Dynamic EQ (up to 10 bands, per-band threshold/attack/release)
+- Dynamic EQ (up to 10 bands with independent detectors, threshold, attack and release)
 
 - Convolver (IRS impulse response loading)
 - Field Surround (Colorful Music)
@@ -140,6 +140,29 @@ Presets are stored in the **v2 grouped-JSON format** (`schemaVersion: 2.1`):
   "ddc": { "enable": false, "device": "" }
 }
 ```
+
+### Dynamic EQ detectors
+
+Choose a detector on each Dynamic EQ tab. The louder channel drives the gain on both channels.
+The detector reads the audio entering that band, including corrections made by earlier tabs.
+
+| Detector | Preset value | What triggers the correction |
+| --- | --- | --- |
+| Broadband | 0 | All frequencies. This is the default for existing presets. |
+| Band-linked | 1 | A band-pass filter at the EQ frequency and Q, including when the correction uses a shelf. |
+| Custom | 2 | A high-pass and low-pass pair with independent cutoffs. The range can be above or below the correction. |
+
+The [example preset](examples/dynamic-eq-9-15khz.json) uses one band. A burst between 9 and 15 kHz
+triggers up to 6 dB of attenuation at 6 kHz. Adjust the threshold for the recording.
+Set the upper cutoff below half the sample rate to keep the band active.
+
+The optional arrays `detectorModes`, `detectorLowHz` and `detectorHighHz` follow tab order in the
+`dynamicEq` group. Cutoffs are integer Hz from 20 to 20000. Switching modes retains your custom range.
+Loading an older Dynamic EQ group restores Broadband and the default 9000–15000 Hz range.
+
+**Band-linked and Custom require a matching driver build.** The app uses the original 1156-byte
+snapshot with default detector settings. A snapshot with new settings adds 120 bytes, which a
+stock 2.1.2 driver can reject. AIDL and legacy drivers each need their own build with the updated DSP.
 
 ### Migrating v1 / legacy presets to v2 and v2.1
 
